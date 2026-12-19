@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>MacRuler</string>
+	<key>CFBundleExecutable</key>
+	<string>MacRuler</string>
+	<key>CFBundleIconFile</key>
+	<string>MacRuler.icns</string>
+	<key>CFBundleIdentifier</key>
+	<string>lab.macbook.ruler</string>
+	<key>CFBundleName</key>
+	<string>MacRuler</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>LSHasLocalizedDisplayName</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+</dict>
+</plist>
