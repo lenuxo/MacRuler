@@ -1,4 +1,20 @@
+# macOS
 .DS_Store
+._*
+
+# Generated app files
 /MacRuler.app/Contents/MacOS/
 /MacRuler.app/Contents/Resources/MacRuler.icns
 /MacRuler.app/Contents/_CodeSignature/
+
+# Build and release artifacts
+/build/
+/dist/
+/MacRuler-*.zip
+/MacRuler-*.dmg
+*.dSYM/
+
+# Xcode user settings
+xcuserdata/
+DerivedData/
+*.xcuserstate

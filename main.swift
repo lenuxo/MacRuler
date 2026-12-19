@@ -50,7 +50,7 @@ final class ScaleView: NSView {
     func layoutUnitButton() {
         unitButton.isHidden = length == 0
         unitButton.title = inch ? "in" : "mm"
-        unitButton.toolTip = inch ? "切换到毫米" : "切换到英寸"
+        unitButton.toolTip = inch ? localized("unit.mm") : localized("unit.inch")
         let zero = point(edge,47)
         // Keep the hit area stable when switching units on compact displays.
         let beside = vertical || step * 10 >= 44
@@ -406,7 +406,14 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return bytes.withUnsafeBufferPointer { String(cString:$0.baseAddress!) }
     }()
     var external = false
-    var estimated = false
+    private var profile: DisplayProfile?
+    private var estimated: Bool { profile?.ppi == nil }
+    private var displayTitle: String {
+        if external { return localized("display.external") }
+        guard let profile else { return localized("display.builtin") }
+        let basis = profile.ppi.map { "\($0) PPI" } ?? localized("display.diagonal")
+        return "\(profile.name) · \(model) · \(basis)"
+    }
     var controls:[NSButton] = []
     var readWidth: NSLayoutConstraint!
     func applicationDidFinishLaunching(_ notification:Notification) {
@@ -455,24 +462,24 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         readWidth = readout.widthAnchor.constraint(equalToConstant:110)
         readWidth.isActive = true
         stack.addArrangedSubview(readout)
-        func button(_ symbol:String,_ tip:String,_ action:Selector) {
+        func button(_ symbol:String,_ key:String,_ action:Selector) {
             let b = NSButton(title:"",target:self,action:action)
             b.isBordered = false
-            b.image = NSImage(systemSymbolName:symbol,accessibilityDescription:tip)
-            b.toolTip = tip
+            b.image = NSImage(systemSymbolName:symbol,accessibilityDescription:nil)
+            b.identifier = NSUserInterfaceItemIdentifier(key)
             b.widthAnchor.constraint(equalToConstant:32).isActive = true
             b.heightAnchor.constraint(equalToConstant:30).isActive = true
             stack.addArrangedSubview(b)
             controls.append(b)
         }
-        button("pin.fill","切换置顶",#selector(pin))
-        button("ellipsis.circle","使用提示与显示信息",#selector(options))
-        button("xmark","隐藏尺子，从菜单栏重新打开",#selector(hide))
-        status.button?.image = NSImage(systemSymbolName:"ruler",accessibilityDescription:"Mac屏幕尺")
+        button("pin.fill","pin",#selector(pin))
+        button("ellipsis.circle","options",#selector(options))
+        button("xmark","hide",#selector(hide))
+        status.button?.image = NSImage(systemSymbolName:"ruler",accessibilityDescription:nil)
         status.button?.target = self
         status.button?.action = #selector(toggle)
         status.button?.sendAction(on:[.leftMouseUp,.rightMouseUp])
-        status.button?.toolTip = "Mac屏幕尺 · 点击显示或隐藏，右键打开菜单"
+        localizeControls()
         refresh()
         showRuler()
     }
@@ -514,26 +521,67 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         update()
     }
     @objc func options() { menu().popUp(positioning:nil,at:.zero,in:controls[1]) }
+    private var aboutWindow: NSPanel?
+    @MainActor @objc func showAbout() {
+        if aboutWindow == nil { aboutWindow = makeAboutWindow() }
+        NSApp.activate(ignoringOtherApps: true)
+        aboutWindow?.makeKeyAndOrderFront(nil)
+    }
+    private func localizeControls() {
+        for button in controls {
+            guard let key = button.identifier?.rawValue else { continue }
+            button.toolTip = localized(key)
+            button.setAccessibilityLabel(button.toolTip)
+        }
+        status.button?.setAccessibilityLabel(localized("name"))
+        status.button?.toolTip = localized("status")
+    }
+
+    @MainActor @objc func chooseLanguage(_ item: NSMenuItem) {
+        guard let language = item.representedObject as? AppLanguage,
+              language != AppLanguage.current else { return }
+        AppLanguage.current = language
+        localizeControls()
+        scale.layoutUnitButton()
+        update()
+        if let aboutWindow { refreshAboutWindow(aboutWindow) }
+    }
+
     func menu() -> NSMenu {
         let m = NSMenu()
-        m.addItem(withTitle:external ? "外接屏幕 · 估算尺寸" : (estimated ? "内置屏幕 · 估算尺寸" : "MacBook Pro 14″ · " + model),action:nil,keyEquivalent:"")
-        m.addItem(withTitle:"拖动刻度线测量，拖动数字或空白移动",action:nil,keyEquivalent:"")
-        m.addItem(withTitle:"拖动尺子末端调整长度",action:nil,keyEquivalent:"")
-        m.addItem(withTitle:"拖动圆点旋转，双击圆点切换横竖方向",action:nil,keyEquivalent:"")
+        m.addItem(withTitle:displayTitle,action:nil,keyEquivalent:"")
+        for hint in [
+            localized("hint.measure"),
+            localized("hint.move"),
+            localized("hint.resize"),
+            localized("hint.rotate"),
+            localized("hint.orientation")
+        ] {
+            m.addItem(withTitle:hint,action:nil,keyEquivalent:"")
+        }
         m.addItem(.separator())
-        m.addItem(withTitle:"退出 Mac屏幕尺",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        let languageMenu = NSMenu(title: localized("menu.language"))
+        for language in AppLanguage.allCases {
+            let item = languageMenu.addItem(withTitle: language.title, action: #selector(chooseLanguage(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = language
+            item.state = language == AppLanguage.current ? .on : .off
+        }
+        m.addItem(withTitle: languageMenu.title, action: nil, keyEquivalent: "").submenu = languageMenu
+        m.addItem(withTitle:localized("menu.about"),action:#selector(showAbout),keyEquivalent:"").target = self
+        m.addItem(withTitle:localized("menu.quit"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         return m
     }
     func update() {
         let value = scale.resizing ? scale.length : scale.mark
         let text = scale.inch ? String(format:"%.3f in",value/25.4) : String(format:"%.1f mm",value)
-        readout.stringValue = scale.length == 0 ? "请检查屏幕或关闭镜像" : (estimated ? "≈ " : "") + text
+        readout.stringValue = scale.length == 0 ? localized("display.error") : (estimated ? "≈ " : "") + text
         if scale.activeHandle != nil {
             let degrees = (360-direction).truncatingRemainder(dividingBy:360)
             readout.stringValue = (scale.snapped ? "✓ " : "") + String(format:"%.1f°",degrees)
         }
         readout.textColor = scale.snapped ? .systemGreen : .systemOrange
-        readout.toolTip = estimated ? "系统报告的屏幕尺寸估算值" : "从零点到橙色游标"
+        readout.toolTip = estimated ? displayTitle : localized("measurement")
         controls[0].contentTintColor = pinned ? .controlAccentColor : .labelColor
         scale.needsDisplay = true
     }
@@ -549,9 +597,9 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         external = !s.builtin
         let v = scale.vertical
         let frame = s.visibleFrame
-        estimated = external || !["Mac16,6","Mac16,8"].contains(model)
-        let mm = estimated ? CGDisplayScreenSize(target).width : 3024 * 25.4 / 254
-        scale.step = mm > 0 ? s.frame.width/mm : 0
+        profile = DisplayCatalog.lookup(model, builtIn: !external)
+        let mm = profile?.widthMM ?? CGDisplayScreenSize(target).width
+        scale.step = DisplayCatalog.pointsPerMM(logicalWidth: s.frame.width, physicalWidth: mm)
         let limit = capacity(in:frame)
         scale.length = CGDisplayIsInMirrorSet(target) == 0 && limit > 0
             ? min(limit,max(minimumLength,CGFloat(preferred))) : 0
@@ -607,7 +655,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.invalidateCursorRects(for:scale)
         stack.orientation = upright ? .vertical : .horizontal
         stack.alignment = upright ? .centerX : .centerY
-        readWidth.constant = upright ? 78 : (scale.length == 0 ? 200 : 110)
+        readWidth.constant = upright ? 78 : (scale.length == 0 ? 276 : 110)
         readout.font = .monospacedDigitSystemFont(ofSize:upright ? 12 : 15,weight:.semibold)
         for b in controls { b.isHidden = scale.length == 0 && b != controls.last }
         let fit = stack.fittingSize

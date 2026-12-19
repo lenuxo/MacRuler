@@ -2,7 +2,9 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-MacRuler is a floating ruler for macOS. Measure physical distances on your screen in millimeters or inches, even along a diagonal. Menus and tooltips are in Simplified Chinese.
+**1.1.0** · macOS 26 or later · [Release notes](CHANGELOG.md#en)
+
+MacRuler turns your MacBook screen into a floating ruler. Line up a real object with zero and drag the orange marker to read its length in millimeters or inches. Rotate the ruler to measure at an angle.
 
 ![Light mode with the orange cursor at 94.0 mm](docs/metric.png)
 
@@ -21,7 +23,15 @@ Click **mm** beside zero to switch to inches. In the example below, the orange c
 | Rotate | Drag a circular handle. The ruler snaps at 90° intervals. |
 | Switch between horizontal and vertical | Double-click a circular handle. |
 | Keep on top | Click the pin. |
-| Hide or show | Click the ruler icon in the menu bar. Right-click it to quit. |
+| Show or hide | Click the menu bar icon. Press Esc to hide the focused ruler. |
+| Quit | Press ⌘Q while the ruler has focus or choose Quit MacRuler from the menu. |
+
+## Language and app information
+
+Click **•••** on the ruler or right-click its menu bar icon.
+
+- **Language** defaults to **Follow System**. Choose **English** or **简体中文** to switch immediately. MacRuler remembers the selection across launches.
+- **About MacRuler…** shows the version and build number, with links to the [repository](https://github.com/lenuxo/MacRuler) and [author](https://github.com/lenuxo).
 
 ## Build and run
 
@@ -36,6 +46,8 @@ The build script generates the app icon, compiles the Swift source, and signs th
 
 ## Measurement accuracy
 
-MacRuler prioritizes the built-in display. It uses 254 pixels per inch for the 14-inch MacBook Pro models `Mac16,6` and `Mac16,8`. For other displays, it uses the physical dimensions reported by macOS and marks estimates with **≈**.
+The catalog maps 107 model identifiers to 20 display profiles. Apple lists a pixel density for 70 of those identifiers. The other 37 use estimates.
+
+MacRuler prioritizes the built-in display. It uses Apple’s native resolution and pixel density when available. The **≈** symbol indicates an estimate based on nominal diagonal size and aspect ratio for older panels, or macOS display dimensions for unknown models and external displays. See the [display catalog and Apple sources](docs/displays.md). Catalog entries do not change the macOS 26 minimum requirement.
 
 Turn off display mirroring to enable measurement. For precision work, check the scale against a physical ruler first.
