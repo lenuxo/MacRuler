@@ -405,14 +405,41 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard sysctlbyname("hw.model",&bytes,&size,nil,0) == 0 else { return "" }
         return bytes.withUnsafeBufferPointer { String(cString:$0.baseAddress!) }
     }()
-    var external = false
-    private var profile: DisplayProfile?
-    private var estimated: Bool { profile?.ppi == nil }
+    private var screenInfo: ScreenInfo?
+    private var infoWindow: NSPanel?
+    private var estimated: Bool { screenInfo?.profile?.ppi == nil }
     private var displayTitle: String {
-        if external { return localized("display.external") }
-        guard let profile else { return localized("display.builtin") }
+        guard let info = screenInfo else { return localized("display.error") }
+        if info.selection == "custom" { return localized("screen.custom") + String(format:" · %.2f mm",info.width) }
+        guard let profile = info.profile else { return localized(info.builtIn ? "display.builtin" : "display.external") }
         let basis = profile.ppi.map { "\($0) PPI" } ?? localized("display.diagonal")
-        return "\(profile.name) · \(model) · \(basis)"
+        let source = info.selection == "auto" ? model : localized("screen.manual")
+        return "\(profile.name) · \(source) · \(basis)"
+    }
+
+    @MainActor private func reloadInfo() {
+        guard let window = infoWindow, let info = screenInfo else { return }
+        presentScreenInfo(window,info:info) { [weak self] choice,width in
+            guard let self, let screen = NSScreen.screens.first(where: { $0.display == self.target }),
+                  ScreenInfo.storageKey(screen) == info.key else { return }
+            info.save(choice,width:width)
+            self.refresh()
+        }
+    }
+
+    @MainActor @objc func showScreenInfo() {
+        if infoWindow == nil {
+            let window = Panel(contentRect:.zero,styleMask:[.titled,.closable],backing:.buffered,defer:false)
+            window.isReleasedWhenClosed = false
+            window.hidesOnDeactivate = false
+            window.level = .floating
+            window.collectionBehavior = [.moveToActiveSpace,.fullScreenAuxiliary]
+            infoWindow = window
+        }
+        reloadInfo()
+        if infoWindow?.isVisible == false { infoWindow?.center() }
+        NSApp.activate(ignoringOtherApps:true)
+        infoWindow?.makeKeyAndOrderFront(nil)
     }
     var controls:[NSButton] = []
     var readWidth: NSLayoutConstraint!
@@ -545,11 +572,14 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         scale.layoutUnitButton()
         update()
         if let aboutWindow { refreshAboutWindow(aboutWindow) }
+        reloadInfo()
     }
 
     func menu() -> NSMenu {
         let m = NSMenu()
-        m.addItem(withTitle:displayTitle,action:nil,keyEquivalent:"")
+        let displayItem = m.addItem(withTitle: displayTitle, action: #selector(showScreenInfo), keyEquivalent: "")
+        displayItem.target = self
+        displayItem.toolTip = localized("screen.title")
         for hint in [
             localized("hint.measure"),
             localized("hint.move"),
@@ -594,12 +624,12 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func refresh() {
         guard let s = NSScreen.screens.first(where:{$0.builtin}) ?? NSScreen.main else { return }
         target = s.display
-        external = !s.builtin
+        let info = ScreenInfo(screen:s,model:model)
+        screenInfo = info
         let v = scale.vertical
         let frame = s.visibleFrame
-        profile = DisplayCatalog.lookup(model, builtIn: !external)
-        let mm = profile?.widthMM ?? CGDisplayScreenSize(target).width
-        scale.step = DisplayCatalog.pointsPerMM(logicalWidth: s.frame.width, physicalWidth: mm)
+        scale.step = info.step
+        if infoWindow?.isVisible == true { DispatchQueue.main.async { self.reloadInfo() } }
         let limit = capacity(in:frame)
         scale.length = CGDisplayIsInMirrorSet(target) == 0 && limit > 0
             ? min(limit,max(minimumLength,CGFloat(preferred))) : 0
