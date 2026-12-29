@@ -63,3 +63,11 @@ open MacRuler.app
 自动检测时，MacRuler 优先使用内置屏幕，按苹果标称原生分辨率与 PPI 换算。旧款缺少 PPI 时按标称对角线与宽高比估算，未知机型或外接屏幕使用系统报告的尺寸。估算读数带 **≈**。详见[机型数据库与苹果规格来源](docs/displays.md)。收录旧机型不改变 macOS 26 的最低系统要求。
 
 测量时请关闭屏幕镜像。如果对精度要求较高，建议先用实体尺核对刻度。
+
+## 网页版
+
+面向 macOS 上的 Chrome 和 Safari。使用 Vite、React 和 TypeScript。建议使用 Node.js 24。在 `web/` 下运行 `npm ci` 和 `npm run dev`，打开终端显示的网址。运行 `npm run build` 检查类型并生成静态文件，再用 `npm run preview` 预览。
+
+页面按逻辑分辨率和像素比例推测部分 MacBook 的默认显示模式。估算值未经实物验证。点击「校准屏幕」，用银行卡长边校准，或在页面缩放 100% 时选择机型或输入屏宽。校准按屏幕分辨率、像素比例和视口缩放保存在当前浏览器中。同参数显示器可能共用记录，换屏或更改缩放后请重新核对。
+
+部署时在仓库 Settings → Pages 选择 GitHub Actions，再从 Actions 手动运行 Deploy MacRuler Web。仅发布 web/dist 目录。
