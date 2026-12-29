@@ -1,3 +1,4 @@
+import { useLanguage } from "./language";
 import { useEffect, useState, useRef, memo, type PointerEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { detect, signature } from "./display";
@@ -107,6 +108,7 @@ function GuideArrow() {
   );
 }
 function App() {
+  const { t, toggleLanguage } = useLanguage();
   const [display, setDisplay] = useState(() => detect());
   const { scale, model, status, key } = display;
   const [open, setOpen] = useState(false);
@@ -306,17 +308,39 @@ function App() {
             MacRuler
           </strong>
         </div>
+        <button
+          id="language"
+          onClick={toggleLanguage}
+          aria-label={t("Switch to English", "切换到简体中文")}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            aria-hidden="true"
+          >
+            <circle cx="10" cy="10" r="8" />
+            <ellipse cx="10" cy="10" rx="3.6" ry="8" />
+            <path d="M2 10h16" />
+          </svg>
+          {t("EN", "中文")}
+        </button>
         <div className="calibration-control">
           <button id="setup" onClick={() => setOpen(true)}>
             <span id="status" data-calibrated={display.calibrated}>
-              {status}
-              {display.detail && <small>{display.detail}</small>}
+              {status(t)}
+              {display.detail(t) && <small>{display.detail(t)}</small>}
             </span>
-            {display.calibrated ? "重新校准" : "校准屏幕"}
+            {display.calibrated
+              ? t("重新校准", "Recalibrate")
+              : t("校准屏幕", "Calibrate")}
           </button>
           {!display.calibrated && (
             <div className="calibration-hint">
-              请先校准，再测量
+              {t("请先校准，再测量", "Calibrate first")}
               <svg viewBox="0 0 52 42" aria-hidden="true">
                 <path d="M48 38 Q9 40 8 4 M2 14 L8 4 L16 13" />
               </svg>
@@ -332,7 +356,10 @@ function App() {
           GitHub ↗
         </a>
       </header>
-      <section className="notice" aria-label="测量精度说明">
+      <section
+        className="notice"
+        aria-label={t("测量精度说明", "Measurement accuracy")}
+      >
         <div>
           <h2>
             <svg
@@ -352,17 +379,30 @@ function App() {
                 d="M12 9v5m0 4v.1"
               />
             </svg>
-            网页版测量仅供参考
+            {t("网页版测量仅供参考", "Web measurements are approximate")}
           </h2>
-          <p>浏览器难以确定屏幕的实际尺寸，校准后仍可能有误差。</p>
-          <p>为获得更准确的读数，强烈推荐使用 MacRuler 桌面版。</p>
+          <p>
+            {t(
+              "浏览器难以确定屏幕的实际尺寸，校准后仍可能有误差。",
+              "Screen size estimates can be off even after calibration.",
+            )}
+          </p>
+          <p>
+            {t(
+              "为获得更准确的读数，强烈推荐使用 MacRuler 桌面版。",
+              "For better accuracy, we recommend MacRuler for Mac.",
+            )}
+          </p>
         </div>
         <a
           href="https://github.com/lenuxo/MacRuler/releases/latest"
           target="_blank"
           rel="noopener noreferrer"
         >
-          下载 Mac 桌面版 ↗<small>GitHub 最新版 · DMG</small>
+          {t("下载 Mac 桌面版", "Download for Mac")} ↗
+          <small>
+            {t("GitHub 最新版 · DMG", "Latest on GitHub \u00b7 DMG")}
+          </small>
         </a>
       </section>
       <main
@@ -402,7 +442,11 @@ function App() {
         </div>
         <button
           id="unit"
-          title={inches ? "切换到毫米" : "切换到英寸"}
+          title={
+            inches
+              ? t("切换到毫米", "Switch to millimeters")
+              : t("切换到英寸", "Switch to inches")
+          }
           onClick={() => setInches((value) => !value)}
         >
           {inches ? "in" : "mm"}
@@ -414,10 +458,13 @@ function App() {
             id={"turn-" + side}
             className="turn"
             onDoubleClick={() => rotate(true)}
-            title="拖动旋转，双击切换横竖"
+            title={t(
+              "拖动旋转，双击切换横竖",
+              "Drag to rotate. Double-click to switch orientation.",
+            )}
           />
         ))}
-        <div id="size" title="拖动改变长度" />
+        <div id="size" title={t("拖动改变长度", "Drag to resize")} />
         <nav
           style={{
             transform:
@@ -439,12 +486,16 @@ function App() {
             )}
           </output>
           <i></i>
-          <button id="rotate" onClick={() => rotate()} title="旋转 90°">
+          <button
+            id="rotate"
+            onClick={() => rotate()}
+            title={t("旋转 90°", "Rotate 90\u00b0")}
+          >
             <svg viewBox="0 0 24 24">
               <path d="M4 10V4m0 6h6M4 10a8.5 8.5 0 1 1 2 8" />
             </svg>
           </button>
-          <button id="reset" onClick={reset} title="复位">
+          <button id="reset" onClick={reset} title={t("复位", "Reset")}>
             <svg viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="7" />
               <path d="M12 1v6m0 10v6M1 12h6m10 0h6" />
@@ -454,7 +505,7 @@ function App() {
           <button
             id="theme"
             onClick={() => document.documentElement.classList.toggle("dark")}
-            title="切换明暗"
+            title={t("切换明暗", "Toggle theme")}
           >
             <svg viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="9" />
@@ -468,7 +519,7 @@ function App() {
                 ? document.exitFullscreen()
                 : document.documentElement.requestFullscreen()
             }
-            title="切换全屏"
+            title={t("切换全屏", "Toggle full screen")}
           >
             <svg viewBox="0 0 24 24">
               <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
@@ -479,25 +530,26 @@ function App() {
       {showGuides && angle === 0 && (
         <div className="guides" style={{ left: x, top: y, width: length + 48 }}>
           <div className="guide-measure">
-            拖动刻度测量
+            {t("拖动刻度测量", "Drag to measure")}
             <GuideArrow />
           </div>
           <div className="guide-move">
             <GuideArrow />
-            拖动尺身移动
+            {t("拖动尺身移动", "Drag to move")}
           </div>
           <div className="guide-turn">
             <GuideArrow />
-            拖动圆点旋转
+            {t("拖动圆点旋转", "Drag to rotate")}
             <br />
-            双击切换横竖
+            {t("双击切换横竖", "Double-click for 90°")}
           </div>
         </div>
       )}
       {open && (
         <Calibration
+          t={t}
           model={model}
-          detail={display.detail}
+          detail={display.detail(t)}
           scale={scale}
           close={() => setOpen(false)}
           apply={apply}

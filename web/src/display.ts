@@ -1,3 +1,4 @@
+import type { Translate } from "./language";
 export const profiles = [
   ["MacBook Pro 14.2″", 1512, 982, 302.4],
   ["MacBook Pro 16.2″", 1728, 1117, 345.6],
@@ -26,17 +27,17 @@ export function detect(saved?: number | null) {
   }
   const calibrated = !!saved && saved > 0 && Number.isFinite(saved);
   const info = calibrated ? readCalibration(Number(saved)) : undefined;
-  const detail =
+  const detail = (t: Translate) =>
     info?.mode === "银行卡"
-      ? "银行卡 · 85.60 mm"
+      ? t("银行卡 · 85.60 mm", "Bank card · 85.60 mm")
       : info?.mode === "自定义物品"
-        ? "物品 · " + info.custom + " mm"
+        ? t("物品 · ", "Object · ") + info.custom + " mm"
         : info?.method === "width"
-          ? "屏宽 · " + info.width + " mm"
+          ? t("屏宽 · ", "Width · ") + info.width + " mm"
           : info
             ? profiles[Number(info.method)][0]
             : guess
-              ? guess[0] + "（推测）"
+              ? guess[0] + t("（推测）", " (estimated)")
               : "";
   return {
     detail,
@@ -48,7 +49,12 @@ export function detect(saved?: number | null) {
       : guess
         ? screen.width / guess[3]
         : 96 / 25.4,
-    status: calibrated ? "已校准" : guess ? "自动估算" : "未校准",
+    status: (t: Translate) =>
+      calibrated
+        ? t("已校准", "Calibrated")
+        : guess
+          ? t("自动估算", "Estimated")
+          : t("未校准", "Not calibrated"),
   };
 }
 

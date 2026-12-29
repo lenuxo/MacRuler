@@ -778,3 +778,50 @@ dialog button:disabled {
     display: none;
   }
 }
+#language {
+  font-size: 13px;
+  gap: 5px;
+  white-space: nowrap;
+  color: var(--guide);
+  padding: 8px;
+}
+:lang(en) .notice > div {
+  max-width: 390px;
+}
+@media (max-width: 850px) {
+  #status {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  #language svg {
+    display: none;
+  }
+  #language {
+    padding: 5px;
+  }
+  header strong {
+    font-size: 14px;
+    gap: 4px;
+  }
+  #setup {
+    font-size: 12px;
+  }
+  .methods button {
+    font-size: 12px;
+  }
+  .notice a {
+    font-size: 12px;
+    white-space: normal;
+    min-width: 105px;
+  }
+  .guide-turn {
+    right: 6px;
+  }
+}
+@media (max-width: 370px) {
+  header strong {
+    font-size: 0;
+    gap: 0;
+  }
+}

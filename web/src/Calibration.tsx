@@ -1,12 +1,15 @@
+import type { Translate } from "./language";
 import { useLayoutEffect, useRef, useState } from "react";
 import { signature, profiles, readCalibration } from "./display";
 export function Calibration({
+  t,
   scale,
   model,
   detail,
   apply,
   close,
 }: {
+  t: Translate;
   scale: number;
   model?: string;
   detail: string;
@@ -94,17 +97,21 @@ export function Calibration({
       >
         <div className="cal-heading">
           <div>
-            <h2 id="cal-title">校准屏幕</h2>
+            <h2 id="cal-title">{t("校准屏幕", "Calibrate display")}</h2>
             <p>
               {detail && detail + "　·　"}
               {screen.width} × {screen.height}　·　DPR {devicePixelRatio}
             </p>
           </div>
-          <button type="button" aria-label="关闭" onClick={close}>
+          <button type="button" aria-label={t("关闭", "Close")} onClick={close}>
             ×
           </button>
         </div>
-        <div className="methods" role="group" aria-label="校准方式">
+        <div
+          className="methods"
+          role="group"
+          aria-label={t("校准方式", "Calibration method")}
+        >
           {["银行卡", "自定义物品", "屏幕参数"].map((name, i) => (
             <button
               key={name}
@@ -127,7 +134,7 @@ export function Calibration({
                   }
                 />
               </svg>
-              {name}
+              {t(name, ["Bank card", "Custom object", "Display"][i])}
             </button>
           ))}
         </div>
@@ -135,13 +142,18 @@ export function Calibration({
           <section>
             <div className="cal-row">
               {card ? (
-                <b>标准银行卡长边　85.60 mm</b>
+                <b>
+                  {t(
+                    "标准银行卡长边　85.60 mm",
+                    "Bank card long edge \u00b7 85.60 mm",
+                  )}
+                </b>
               ) : (
                 <label>
-                  物品实际长度{" "}
+                  {t("物品实际长度", "Object length")}{" "}
                   <input
                     type="number"
-                    aria-label="物品实际长度"
+                    aria-label={t("物品实际长度", "Object length")}
                     required
                     min=".1"
                     max="3000"
@@ -161,7 +173,7 @@ export function Calibration({
                 type="button"
                 onClick={() => setWide(!wide)}
               >
-                {wide ? "收起" : "展开对齐区"}{" "}
+                {wide ? t("收起", "Collapse") : t("展开对齐区", "Expand")}{" "}
                 <svg
                   width="18"
                   height="18"
@@ -184,12 +196,14 @@ export function Calibration({
               </button>
             </div>
             <p>
-              将{card ? "银行卡" : "物品"}
-              左端对准起点，拖动橙色手柄，让右侧竖线与另一端重合。
+              {t(
+                "将左端对准起点，拖动橙色手柄，让右侧竖线与另一端重合。",
+                "Align the left edge with Start, then drag the orange handle to the right edge.",
+              )}
             </p>
             <div ref={board} className="board">
               <div id="reference" style={{ width: span }}>
-                <span>起点</span>
+                <span>{t("起点", "Start")}</span>
                 <div
                   className="end"
                   aria-hidden="true"
@@ -218,14 +232,14 @@ export function Calibration({
             <div className="fine">
               <button
                 type="button"
-                aria-label="缩短 1 像素"
+                aria-label={t("缩短 1 像素", "Shorten by 1 pixel")}
                 onClick={() => adjust(span - 1)}
               >
                 −
               </button>
               <input
                 type="range"
-                aria-label="对齐长度"
+                aria-label={t("对齐长度", "Reference length")}
                 min="10"
                 max={max}
                 step="0.1"
@@ -234,7 +248,7 @@ export function Calibration({
               />
               <button
                 type="button"
-                aria-label="加长 1 像素"
+                aria-label={t("加长 1 像素", "Extend by 1 pixel")}
                 onClick={() => adjust(span + 1)}
               >
                 +
@@ -242,29 +256,47 @@ export function Calibration({
             </div>
             <p className="tip">
               {!valid
-                ? "请输入 0.1 至 3000 mm 之间的长度。"
+                ? t(
+                    "请输入 0.1 至 3000 mm 之间的长度。",
+                    "Enter a length from 0.1 to 3000 mm.",
+                  )
                 : span === max
                   ? wide
-                    ? "已达最大宽度。若仍无法对齐，请换用较短的物品。"
-                    : "已达当前宽度上限，可展开对齐区继续调整。"
-                  : "点击 − / + 微调 1 像素，或选中滑块后用方向键精调。"}
+                    ? t(
+                        "已达最大宽度。若仍无法对齐，请换用较短的物品。",
+                        "Maximum width reached. Try a shorter object if needed.",
+                      )
+                    : t(
+                        "已达当前宽度上限，可展开对齐区继续调整。",
+                        "Expand the alignment area for more room.",
+                      )
+                  : t(
+                      "点击 − / + 微调 1 像素，或选中滑块后用方向键精调。",
+                      "Use \u2212 / + for 1-pixel steps or the arrow keys on the slider for finer adjustments.",
+                    )}
             </p>
           </section>
         ) : (
           <section>
-            <b>选择屏幕规格</b>
+            <b>{t("选择屏幕规格", "Choose a display")}</b>
             <p>
-              请先将网页缩放设为 100%。手动测量时，只量屏幕发光区域，不含边框。
+              {t(
+                "请先将网页缩放设为 100%。手动测量时，只量屏幕发光区域，不含边框。",
+                "Set page zoom to 100%. Measure only the lit area, excluding the bezel.",
+              )}
             </p>
             <div className="method-select">
               <select
-                aria-label="屏幕规格"
+                aria-label={t("屏幕规格", "Display profile")}
                 value={method}
                 onChange={(e) => setMethod(e.target.value)}
               >
-                <option value="width">输入屏幕宽度</option>
+                <option value="width">
+                  {t("输入屏幕宽度", "Enter display width")}
+                </option>
                 <option value="auto">
-                  恢复自动估算 · {model ?? "未识别机型"}
+                  {t("恢复自动估算", "Restore automatic estimate")} ·{" "}
+                  {model ?? t("未识别机型", "Unknown model")}
                 </option>
                 {profiles.map(([name], i) => (
                   <option key={name} value={i}>
@@ -275,7 +307,7 @@ export function Calibration({
             </div>
             {method === "width" && (
               <label>
-                屏幕宽度{" "}
+                {t("屏幕宽度", "Display width")}{" "}
                 <input
                   type="number"
                   min="100"
@@ -288,16 +320,30 @@ export function Calibration({
                 mm
               </label>
             )}
-            {method === "auto" && <p>应用后将清除当前屏幕的校准记录。</p>}
+            {method === "auto" && (
+              <p>
+                {t(
+                  "应用后将清除当前屏幕的校准记录。",
+                  "This will clear the calibration for this display.",
+                )}
+              </p>
+            )}
           </section>
         )}
         <aside>
-          <p>换屏或调整缩放后，请重新核对。</p>
+          <p>
+            {t(
+              "换屏或调整缩放后，请重新核对。",
+              "Check again after changing displays or zoom.",
+            )}
+          </p>
           <button type="button" onClick={close}>
-            取消
+            {t("取消", "Cancel")}
           </button>
           <button className="active" disabled={!valid}>
-            {!physical && method === "auto" ? "恢复估算" : "应用校准"}
+            {!physical && method === "auto"
+              ? t("恢复估算", "Use estimate")
+              : t("应用校准", "Apply calibration")}
           </button>
         </aside>
       </form>

@@ -68,7 +68,9 @@ Turn off display mirroring to enable measurement. For precision work, check the 
 
 ## Web version
 
-[Open MacRuler Web](https://lenuxo.github.io/MacRuler/) in Chrome or Safari on macOS. The interface is in Simplified Chinese. Click **校准屏幕** to calibrate with the long edge of a bank card or an object of known length. For **自定义物品**, enter its length in millimeters, align the left edge with the start, drag the orange handle to the right edge and click **应用校准**. At 100% browser zoom, you can also choose a model or enter the screen width.
+[Open MacRuler Web](https://lenuxo.github.io/MacRuler/) in Chrome or Safari on macOS. The site starts in Simplified Chinese for Chinese browser locales and English otherwise. Use the language button to switch. Your browser remembers your choice.
+
+Click **Calibrate** to calibrate with the long edge of a bank card or an object of known length. For **Custom object**, enter its length in millimeters, align the left edge with the start, drag the orange handle to the right edge and click **Apply calibration**. At 100% browser zoom, you can also choose a model or enter the screen width.
 
 Automatic estimates may be inaccurate. The browser saves calibration by screen resolution, pixel ratio and viewport scale. Displays with identical settings can share a calibration. Check it again after changing displays or zoom.
 
