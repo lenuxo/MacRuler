@@ -1,5 +1,13 @@
 name: Deploy MacRuler Web
-on: workflow_dispatch
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+  workflow_dispatch:
+concurrency:
+  group: macruler-pages
+  cancel-in-progress: false
 permissions:
   contents: read
   pages: write

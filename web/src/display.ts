@@ -25,7 +25,22 @@ export function detect(saved?: number | null) {
     } catch {}
   }
   const calibrated = !!saved && saved > 0 && Number.isFinite(saved);
+  const info = calibrated ? readCalibration(Number(saved)) : undefined;
+  const detail =
+    info?.mode === "银行卡"
+      ? "银行卡 · 85.60 mm"
+      : info?.mode === "自定义物品"
+        ? "物品 · " + info.custom + " mm"
+        : info?.method === "width"
+          ? "屏宽 · " + info.width + " mm"
+          : info
+            ? profiles[Number(info.method)][0]
+            : guess
+              ? guess[0] + "（推测）"
+              : "";
   return {
+    detail,
+    calibrated,
     key,
     model: guess?.[0],
     scale: calibrated
@@ -35,4 +50,27 @@ export function detect(saved?: number | null) {
         : 96 / 25.4,
     status: calibrated ? "已校准" : guess ? "自动估算" : "未校准",
   };
+}
+
+export function readCalibration(scale: number) {
+  try {
+    const v = JSON.parse(
+      localStorage.getItem(signature() + "/calibration") ?? "null",
+    );
+    if (
+      v?.scale === scale &&
+      ["银行卡", "自定义物品", "屏幕参数"].includes(v.mode) &&
+      (v.method === "width" ||
+        profiles.some((_, i) => String(i) === v.method)) &&
+      typeof v.custom === "string" &&
+      typeof v.width === "string"
+    )
+      return v as {
+        mode: string;
+        method: string;
+        custom: string;
+        width: string;
+        wide: boolean;
+      };
+  } catch {}
 }

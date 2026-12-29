@@ -18,7 +18,9 @@ const Marks = memo(function Marks({
   const stride = Math.max(1, Math.ceil(31 / (step * divisions)));
   let path = "";
   const labels = [];
-  for (let i = 0; i * step <= length + 0.001; i++) {
+  const tickStride =
+    step >= 1 ? 1 : step * divisions >= 1 ? divisions : divisions * stride;
+  for (let i = 0; i * step <= length + 0.001; i += tickStride) {
     const left = 24 + i * step;
     const height =
       i % divisions === 0
@@ -56,6 +58,35 @@ function initial() {
     angle: 0,
   };
 }
+function restore(key: string) {
+  const fallback = { r: initial(), inches: false, showGuides: true };
+  try {
+    const data = JSON.parse(localStorage.getItem(key + "/ruler") ?? "null");
+    const r = data?.r;
+    if (
+      !r ||
+      ![r.x, r.y, r.length, r.offset, r.angle].every(Number.isFinite) ||
+      r.length < 230 ||
+      r.length > 50000 ||
+      r.offset < 0 ||
+      r.offset > r.length
+    )
+      return fallback;
+    const same = data.w === innerWidth && data.h === innerHeight;
+    if (!same && data.showGuides) return { ...fallback, inches: !!data.inches };
+    return {
+      r: {
+        ...r,
+        x: clamp(r.x, 0, innerWidth),
+        y: clamp(r.y, 0, innerHeight),
+      } as ReturnType<typeof initial>,
+      inches: !!data.inches,
+      showGuides: !!data.showGuides,
+    };
+  } catch {
+    return fallback;
+  }
+}
 type Drag = ReturnType<typeof initial> & {
   type?: string;
   id: number;
@@ -79,13 +110,29 @@ function App() {
   const [display, setDisplay] = useState(() => detect());
   const { scale, model, status, key } = display;
   const [open, setOpen] = useState(false);
-  const [inches, setInches] = useState(false);
-  const [r, set] = useState(initial);
+  const [saved] = useState(() => restore(key));
+  const [inches, setInches] = useState(saved.inches);
+  const [r, set] = useState(saved.r);
   const { x, y, offset, length, angle } = r;
   const mm = offset / scale;
-  const [showGuides, setShowGuides] = useState(true);
+  const [showGuides, setShowGuides] = useState(saved.showGuides);
   const [rotation, setRotation] = useState<"free" | "snapped" | null>(null);
   const drag = useRef<Drag | null>(null);
+  useEffect(() => {
+    if (drag.current) return;
+    try {
+      localStorage.setItem(
+        key + "/ruler",
+        JSON.stringify({
+          r,
+          inches,
+          showGuides,
+          w: innerWidth,
+          h: innerHeight,
+        }),
+      );
+    } catch {}
+  }, [key, r, inches, showGuides]);
   function reset() {
     drag.current = null;
     setRotation(null);
@@ -95,9 +142,15 @@ function App() {
   useEffect(() => {
     const check = () => {
       if (signature() !== key) {
-        setDisplay(detect());
+        const next = detect();
+        const state = restore(next.key);
+        drag.current = null;
+        setRotation(null);
+        setDisplay(next);
         setOpen(false);
-        reset();
+        set(state.r);
+        setInches(state.inches);
+        setShowGuides(state.showGuides);
       }
     };
     const resize = () => {
@@ -122,7 +175,6 @@ function App() {
     } catch {}
     setDisplay(detect(value));
     setOpen(false);
-    reset();
   }
   function rotate(toggle = false) {
     setShowGuides(false);
@@ -141,6 +193,7 @@ function App() {
     if (drag.current?.id !== e.pointerId) return;
     drag.current = null;
     setRotation(null);
+    set((v) => ({ ...v }));
   }
   function down(e: PointerEvent<HTMLElement>) {
     if (drag.current || e.button !== 0) return;
@@ -252,20 +305,23 @@ function App() {
             />
             MacRuler
           </strong>
-          <small id="model">
-            {model ? "推测机型 · " + model : "未识别机型"}
-          </small>
         </div>
         <div className="calibration-control">
           <button id="setup" onClick={() => setOpen(true)}>
-            <span id="status">{status}</span>校准屏幕
+            <span id="status" data-calibrated={display.calibrated}>
+              {status}
+              {display.detail && <small>{display.detail}</small>}
+            </span>
+            {display.calibrated ? "重新校准" : "校准屏幕"}
           </button>
-          <div className="calibration-hint">
-            请先校准，再测量
-            <svg viewBox="0 0 52 42" aria-hidden="true">
-              <path d="M48 38 Q9 40 8 4 M2 14 L8 4 L16 13" />
-            </svg>
-          </div>
+          {!display.calibrated && (
+            <div className="calibration-hint">
+              请先校准，再测量
+              <svg viewBox="0 0 52 42" aria-hidden="true">
+                <path d="M48 38 Q9 40 8 4 M2 14 L8 4 L16 13" />
+              </svg>
+            </div>
+          )}
         </div>
         <a
           className="repo"
@@ -441,6 +497,7 @@ function App() {
       {open && (
         <Calibration
           model={model}
+          detail={display.detail}
           scale={scale}
           close={() => setOpen(false)}
           apply={apply}

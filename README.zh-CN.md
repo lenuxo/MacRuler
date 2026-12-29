@@ -70,6 +70,6 @@ open MacRuler.app
 
 面向 macOS 上的 Chrome 和 Safari。使用 Vite、React 和 TypeScript。建议使用 Node.js 24。在 `web/` 下运行 `npm ci` 和 `npm run dev`，打开终端显示的网址。运行 `npm run build` 检查类型并生成静态文件，再用 `npm run preview` 预览。
 
-页面按逻辑分辨率和像素比例推测部分 MacBook 的默认显示模式。估算值未经实物验证。点击「校准屏幕」，用银行卡长边校准，或在页面缩放 100% 时选择机型或输入屏宽。校准按屏幕分辨率、像素比例和视口缩放保存在当前浏览器中。同参数显示器可能共用记录，换屏或更改缩放后请重新核对。
+页面按逻辑分辨率和像素比例推测部分 MacBook 的默认显示模式。估算值未经实物验证。点击「校准屏幕」，用银行卡长边或已知长度的物品校准。选择「自定义物品」后输入实际长度（毫米），将物品左端对齐起点，拖动橙色手柄对齐右端，再点击「应用校准」。也可以在页面缩放 100% 时选择机型或输入屏宽。校准按屏幕分辨率、像素比例和视口缩放保存在当前浏览器中。同参数显示器可能共用记录，换屏或更改缩放后请重新核对。
 
-部署时在仓库 Settings → Pages 选择 GitHub Actions，再从 Actions 手动运行 Deploy MacRuler Web。仅发布 web/dist 目录。
+推送到 `main` 的改动涉及 `web/` 目录时，GitHub Actions 会自动构建并将 `web/dist` 发布到 GitHub Pages。也可以在 Actions 中手动运行 **Deploy MacRuler Web**。

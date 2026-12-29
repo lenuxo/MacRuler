@@ -68,8 +68,10 @@ Turn off display mirroring to enable measurement. For precision work, check the 
 
 ## Web version
 
-[Open MacRuler Web](https://lenuxo.github.io/MacRuler/) in Chrome or Safari on macOS. The interface is in Simplified Chinese. Click **校准屏幕** to match the long edge of a bank card, or set browser zoom to 100% and choose a model or enter the screen width.
+[Open MacRuler Web](https://lenuxo.github.io/MacRuler/) in Chrome or Safari on macOS. The interface is in Simplified Chinese. Click **校准屏幕** to calibrate with the long edge of a bank card or an object of known length. For **自定义物品**, enter its length in millimeters, align the left edge with the start, drag the orange handle to the right edge and click **应用校准**. At 100% browser zoom, you can also choose a model or enter the screen width.
 
 Automatic estimates may be inaccurate. The browser saves calibration by screen resolution, pixel ratio and viewport scale. Displays with identical settings can share a calibration. Check it again after changing displays or zoom.
 
-For local development, use Node.js 24 and run `npm ci` followed by `npm run dev` in `web/`. Run `npm run build` to type-check and build, then `npm run preview` to preview. The manual **Deploy MacRuler Web** workflow publishes only `web/dist` to GitHub Pages.
+For local development, use Node.js 24 and run `npm ci` followed by `npm run dev` in `web/`. Run `npm run build` to type-check and build, then `npm run preview` to preview.
+
+Pushes to `main` that change files under `web/` automatically publish `web/dist` to GitHub Pages. You can also run **Deploy MacRuler Web** manually from Actions.
