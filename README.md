@@ -2,13 +2,15 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-**1.2.0** · macOS 26 or later · [Release notes](CHANGELOG.md#en)
+[Open MacRuler Web](https://lenuxo.github.io/MacRuler/) · No installation needed. Calibrate before measuring.
+
+**macOS App 1.2.1** · macOS 26 or later · [Release notes](CHANGELOG.md#en)
 
 MacRuler turns your MacBook screen into a floating ruler. Line up a real object with zero and drag the orange marker to read its length in millimeters or inches. Rotate the ruler to measure at an angle.
 
 ![Light mode with the orange cursor at 94.0 mm](docs/metric.png)
 
-[Download the DMG for Apple silicon](https://github.com/lenuxo/MacRuler/releases/download/v1.2.0/MacRuler-1.2.0-arm64.dmg), open it and drag MacRuler into Applications. The app is ad hoc signed and has not been notarized by Apple. macOS may block it on first launch.
+[Download the DMG for Apple silicon](https://github.com/lenuxo/MacRuler/releases/download/v1.2.1/MacRuler-1.2.1-arm64.dmg), open it and drag MacRuler into Applications. The app is ad hoc signed and has not been notarized by Apple. macOS may block it on first launch.
 
 ## Using the ruler
 
@@ -22,7 +24,7 @@ Click **mm** beside zero to switch to inches. In the example below, the orange c
 | --- | --- |
 | Switch units | Click **mm** or **in**. |
 | Resize | Drag the end of the ruler. |
-| Rotate | Drag a circular handle. The ruler snaps at 90° intervals. |
+| Rotate | Drag a circular handle. Markings and controls rotate together and snap at 90° intervals. |
 | Switch between horizontal and vertical | Double-click a circular handle. |
 | Keep on top | Click the pin. |
 | Show or hide | Click the menu bar icon. Press Esc to hide the focused ruler. |
@@ -63,3 +65,11 @@ The catalog maps 107 model identifiers to 20 display profiles. Apple lists a pix
 In automatic mode, MacRuler prioritizes the built-in display. It uses Apple’s native resolution and pixel density when available. The **≈** symbol indicates an estimate based on nominal diagonal size and aspect ratio for older panels, or macOS display dimensions for unknown models and external displays. See the [display catalog and Apple sources](docs/displays.md). Catalog entries do not change the macOS 26 minimum requirement.
 
 Turn off display mirroring to enable measurement. For precision work, check the scale against a physical ruler first.
+
+## Web version
+
+[Open MacRuler Web](https://lenuxo.github.io/MacRuler/) in Chrome or Safari on macOS. The interface is in Simplified Chinese. Click **校准屏幕** to match the long edge of a bank card, or set browser zoom to 100% and choose a model or enter the screen width.
+
+Automatic estimates may be inaccurate. The browser saves calibration by screen resolution, pixel ratio and viewport scale. Displays with identical settings can share a calibration. Check it again after changing displays or zoom.
+
+For local development, use Node.js 24 and run `npm ci` followed by `npm run dev` in `web/`. Run `npm run build` to type-check and build, then `npm run preview` to preview. The manual **Deploy MacRuler Web** workflow publishes only `web/dist` to GitHub Pages.

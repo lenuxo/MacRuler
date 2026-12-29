@@ -53,12 +53,12 @@ final class ScaleView: NSView {
         unitButton.toolTip = inch ? localized("unit.mm") : localized("unit.inch")
         let zero = point(edge,47)
         // Keep the hit area stable when switching units on compact displays.
-        let beside = vertical || step * 10 >= 44
+        let beside = step * 10 >= 44
         unitButton.frame = NSRect(x: beside ? zero.x + 6 : zero.x - 14,
                                   y: beside ? zero.y - 10 : zero.y + 9,
                                   width: 28, height: 20)
     }
-    var vertical = false
+    var axisCursor: NSCursor = .resizeLeftRight
     var inch = false
     var step: CGFloat = 1
     var length: CGFloat = 200
@@ -72,8 +72,8 @@ final class ScaleView: NSView {
     var snapped = false
     private var startPointer = CGPoint.zero
     var handles: [CGPoint] {
-        let span = vertical ? bounds.height : bounds.width
-        let depth = (vertical ? bounds.width : bounds.height) - 23
+        let span = bounds.width
+        let depth = bounds.height - 23
         return [point(23,depth),point(span-23,depth)]
     }
     func handleRect(_ center: CGPoint) -> CGRect {
@@ -84,10 +84,9 @@ final class ScaleView: NSView {
     }
     private var resizeRects: [CGRect] {
         let corner = handleRect(handles[1])
-        let axis: CGRectEdge = vertical ? .minXEdge : .minYEdge
-        let (before, rest) = grip.divided(atDistance:vertical ? corner.minX : corner.minY,from:axis)
-        let (middle, after) = rest.divided(atDistance:vertical ? corner.width : corner.height,from:axis)
-        let outer = middle.divided(atDistance:vertical ? bounds.maxY-corner.maxY : bounds.maxX-corner.maxX,from:vertical ? .maxYEdge : .maxXEdge).slice
+        let (before, rest) = grip.divided(atDistance: corner.minY, from: .minYEdge)
+        let (middle, after) = rest.divided(atDistance: corner.height, from: .minYEdge)
+        let outer = middle.divided(atDistance: bounds.maxX - corner.maxX, from: .maxXEdge).slice
         return [before,outer,after]
     }
     private var hoverRects: [CGRect] { handles.map(handleRect) + resizeRects }
@@ -157,22 +156,19 @@ final class ScaleView: NSView {
     private var dragStart: (axis: CGFloat, length: CGFloat)?
     var resizing: Bool { dragStart != nil }
     var grip: NSRect {
-        vertical ? NSRect(x:0,y:bounds.height-20,width:bounds.width,height:20)
-                 : NSRect(x:bounds.width-20,y:0,width:20,height:bounds.height)
+        NSRect(x:bounds.width-20,y:0,width:20,height:bounds.height)
     }
     var update: () -> Void = {}
     override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     func point(_ a: CGFloat,_ b: CGFloat) -> CGPoint {
-        vertical ? CGPoint(x:b,y:a) : CGPoint(x:a,y:b)
+        CGPoint(x:a,y:b)
     }
     let edge: CGFloat = 24
     let tickDepth: CGFloat = 31
     var measurementRect: NSRect {
         let span = length * step + 2
-        return NSRect(origin:point(edge-1,0),size:vertical
-            ? NSSize(width:tickDepth,height:span)
-            : NSSize(width:span,height:tickDepth))
+        return NSRect(origin:point(edge-1,0),size:NSSize(width:span,height:tickDepth))
     }
     var cursorPosition: CGFloat { edge + mark * step }
     override func draw(_ dirtyRect: NSRect) {
@@ -188,17 +184,16 @@ final class ScaleView: NSView {
         guard length > 0 else { return }
         func bar(_ a:CGFloat,_ b:CGFloat,_ w:CGFloat,_ h:CGFloat,_ color:NSColor) {
             color.setFill()
-            NSRect(origin:point(a,b),size:vertical ? NSSize(width:h,height:w) : NSSize(width:w,height:h)).fill()
+            NSRect(origin:point(a,b),size:NSSize(width:w,height:h)).fill()
         }
         let unit: CGFloat = inch ? 25.4/16 : 1
         let divisions = inch ? 16 : 10
         let orange = dark ? NSColor.systemOrange : NSColor(red:1,green:0.42,blue:0.055,alpha:1)
         if mark > 0 {
             let span = mark * step
-            let rect = NSRect(origin:point(edge,0),size:vertical
-                ? NSSize(width:38,height:span) : NSSize(width:span,height:38))
+            let rect = NSRect(origin:point(edge,0),size:NSSize(width:span,height:38))
             NSGradient(starting:orange.withAlphaComponent(dark ? 0.32 : 0.22),
-                       ending:orange.withAlphaComponent(0))?.draw(in:rect,angle:vertical ? 0 : 90)
+                       ending:orange.withAlphaComponent(0))?.draw(in:rect,angle:90)
             bar(edge,0,span,2,orange)
         }
         for i in 0...Int((length/unit).rounded(.down)) {
@@ -220,8 +215,7 @@ final class ScaleView: NSView {
             }
         }
         drawHandles()
-        let handle = NSRect(x:grip.midX-(vertical ? 16 : 2),y:grip.midY-(vertical ? 2 : 16),
-                            width:vertical ? 32 : 4,height:vertical ? 4 : 32)
+        let handle = NSRect(x:grip.midX-2,y:grip.midY-16,width:4,height:32)
         let hot = resizing || (activeHandle == nil && (hoveredHandle ?? -1) >= handles.count)
         if hot {
             NSColor.systemOrange.withAlphaComponent(0.16).setFill()
@@ -260,9 +254,9 @@ final class ScaleView: NSView {
             addCursorRect(handleRect(center),cursor:Self.rotationCursor)
         }
         for rect in resizeRects {
-            addCursorRect(rect,cursor:vertical ? .resizeUpDown : .resizeLeftRight)
+            addCursorRect(rect,cursor:axisCursor)
         }
-        addCursorRect(measurementRect,cursor:vertical ? .resizeUpDown : .resizeLeftRight)
+        addCursorRect(measurementRect,cursor:axisCursor)
     }
     override func mouseDown(with event:NSEvent) {
         let p = convert(event.locationInWindow,from:nil)
@@ -276,7 +270,7 @@ final class ScaleView: NSView {
             return
         }
         if length > 0 && grip.contains(p) {
-            dragStart = (vertical ? p.y : p.x, length)
+            dragStart = (p.x, length)
             update()
             return
         }
@@ -295,11 +289,11 @@ final class ScaleView: NSView {
             return
         }
         if let start = dragStart {
-            resize(start.length + ((vertical ? p.y : p.x) - start.axis)/step)
+            resize(start.length + ((p.x) - start.axis)/step)
             return
         }
         guard measuring else { return }
-        mark = min(length,max(0,((vertical ? p.y : p.x)-edge)/step))
+        mark = min(length,max(0,((p.x)-edge)/step))
         update()
     }
     override func mouseUp(with event:NSEvent) {
@@ -330,7 +324,8 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let snapDistance: CGFloat = 3
     private let releaseDistance: CGFloat = 5
     private var leavingInitialSnapZone = false
-    var direction: CGFloat { angle - (scale.vertical ? 90 : 0) }
+    // Draw in one local coordinate system. Only the carrier rotates.
+    private var isVertical: Bool { abs(angle.remainder(dividingBy: 180)) > 45 }
 
     func screenPoint(_ p: CGPoint) -> CGPoint {
         panel.convertPoint(toScreen:scale.convert(p,to:nil))
@@ -347,6 +342,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let box = CGRect(origin:.zero,size:size).applying(transform).integral
         panel.setFrame(box,display:false)
         carrier.frameRotation = angle
+        scale.axisCursor = isVertical ? .resizeUpDown : .resizeLeftRight
         carrier.setFrameOrigin(CGPoint(x:origin.x-panel.frame.minX,y:origin.y-panel.frame.minY))
         panel.invalidateCursorRects(for:scale)
         panel.invalidateShadow()
@@ -445,7 +441,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var readWidth: NSLayoutConstraint!
     func applicationDidFinishLaunching(_ notification:Notification) {
         if preferred <= 0 { preferred = 200 }
-        scale.vertical = UserDefaults.standard.bool(forKey:"vertical")
+        angle = UserDefaults.standard.bool(forKey:"vertical") ? -90 : 0
         scale.inch = UserDefaults.standard.bool(forKey:"inch")
         panel.backgroundColor = .clear
         panel.isOpaque = false
@@ -528,9 +524,8 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let screen = panel.screen else { return }
         let frame = screen.visibleFrame
         let center = screenPoint(CGPoint(x:scale.bounds.midX,y:scale.bounds.midY))
-        let horizontal = abs(direction.remainder(dividingBy:180)) <= 45
-        angle = 0
-        scale.vertical = horizontal
+        angle = isVertical ? 0 : -90
+        UserDefaults.standard.set(isVertical, forKey: "vertical")
         refresh()
         let size = panel.frame.size
         let x = min(max(center.x-size.width/2,frame.minX),frame.maxX-size.width)
@@ -607,7 +602,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let text = scale.inch ? String(format:"%.3f in",value/25.4) : String(format:"%.1f mm",value)
         readout.stringValue = scale.length == 0 ? localized("display.error") : (estimated ? "≈ " : "") + text
         if scale.activeHandle != nil {
-            let degrees = (360-direction).truncatingRemainder(dividingBy:360)
+            let degrees = (360-angle).truncatingRemainder(dividingBy:360)
             readout.stringValue = (scale.snapped ? "✓ " : "") + String(format:"%.1f°",degrees)
         }
         readout.textColor = scale.snapped ? .systemGreen : .systemOrange
@@ -626,7 +621,6 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         target = s.display
         let info = ScreenInfo(screen:s,model:model)
         screenInfo = info
-        let v = scale.vertical
         let frame = s.visibleFrame
         scale.step = info.step
         if infoWindow?.isVisible == true { DispatchQueue.main.async { self.reloadInfo() } }
@@ -634,13 +628,12 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         scale.length = CGDisplayIsInMirrorSet(target) == 0 && limit > 0
             ? min(limit,max(minimumLength,CGFloat(preferred))) : 0
         layout(in:frame, anchored:false)
-        for (k,val) in ["inch":scale.inch,"vertical":v] { UserDefaults.standard.set(val,forKey:k) }
     }
     private func capacity(in frame:NSRect) -> CGFloat {
         guard scale.step > 0 else { return 0 }
-        let r = direction * .pi / 180
+        let r = angle * .pi / 180
         let c = abs(cos(r)), s = abs(sin(r))
-        let depth: CGFloat = scale.vertical ? 162 : 124
+        let depth: CGFloat = 124
         let width = (frame.width - depth*s - 2) / max(c,0.000001)
         let height = (frame.height - depth*c - 2) / max(s,0.000001)
         return max(0,floor((floor(min(width,height))-48)/scale.step))
@@ -649,10 +642,10 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func resize(to requested: CGFloat) {
         guard let screen = panel.screen, scale.length > 0 else { return }
         let frame = screen.visibleFrame
-        let r = direction * .pi / 180
+        let r = angle * .pi / 180
         let dx = cos(r), dy = sin(r)
         var room = CGFloat.greatestFiniteMagnitude
-        for p in [CGPoint.zero,scale.point(0,scale.vertical ? scale.bounds.width : scale.bounds.height)] {
+        for p in [CGPoint.zero,scale.point(0,scale.bounds.height)] {
             let a = screenPoint(p)
             if abs(dx)>0.00001 { room = min(room,((dx>0 ? frame.maxX : frame.minX)-a.x)/dx) }
             if abs(dy)>0.00001 { room = min(room,((dy>0 ? frame.maxY : frame.minY)-a.y)/dy) }
@@ -666,11 +659,9 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         layout(in:frame, anchored:true)
     }
     private func layout(in frame:NSRect, anchored:Bool) {
-        let v = scale.vertical
         if scale.length > 0 { scale.mark = min(scale.mark,scale.length) }
-        let upright = v && scale.length > 0
         let long = max(370,ceil(scale.length*scale.step)+48)
-        let size = upright ? NSSize(width:162,height:long) : NSSize(width:long,height:124)
+        let size = NSSize(width:long,height:124)
         let fixed = screenPoint(.zero)
         let unchanged = scale.bounds.size == size && panel.screen?.display == target && frame.contains(panel.frame)
         carrier.setFrameSize(size)
@@ -683,13 +674,12 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         scale.layoutUnitButton()
         scale.updateTrackingAreas()
         panel.invalidateCursorRects(for:scale)
-        stack.orientation = upright ? .vertical : .horizontal
-        stack.alignment = upright ? .centerX : .centerY
-        readWidth.constant = upright ? 78 : (scale.length == 0 ? 276 : 110)
-        readout.font = .monospacedDigitSystemFont(ofSize:upright ? 12 : 15,weight:.semibold)
+        stack.orientation = .horizontal
+        stack.alignment = .centerY
+        readWidth.constant = scale.length == 0 ? 276 : 110
         for b in controls { b.isHidden = scale.length == 0 && b != controls.last }
         let fit = stack.fittingSize
-        glass.frame = NSRect(x:upright ? 64 : round((long-fit.width)/2),y:upright ? round((long-fit.height)/2) : 69,width:fit.width,height:fit.height)
+        glass.frame = NSRect(x:round((long-fit.width)/2),y:69,width:fit.width,height:fit.height)
         update()
     }
 }

@@ -2,13 +2,15 @@
 
 [English](README.md) · **简体中文**
 
-**1.2.0** · macOS 26 或更高版本 · [更新记录](CHANGELOG.md#zh)
+[打开网页版](https://lenuxo.github.io/MacRuler/) · 无需安装，首次测量前请先校准。
+
+**macOS App 1.2.1** · macOS 26 或更高版本 · [更新记录](CHANGELOG.md#zh)
 
 MacRuler 把 MacBook 屏幕变成一把悬浮尺。把物品一端对准零刻度，拖动橙色游标到另一端，即可读取毫米或英寸长度。尺子可以旋转，方便测量斜放的物品。
 
 ![浅色模式下，橙色游标指向 94.0 毫米](docs/metric.png)
 
-[下载 DMG（Apple 芯片）](https://github.com/lenuxo/MacRuler/releases/download/v1.2.0/MacRuler-1.2.0-arm64.dmg)，打开后将 MacRuler 拖入「应用程序」。应用仅做了本地签名，未经 Apple 公证，首次打开时可能被 macOS 拦截。
+[下载 DMG（Apple 芯片）](https://github.com/lenuxo/MacRuler/releases/download/v1.2.1/MacRuler-1.2.1-arm64.dmg)，打开后将 MacRuler 拖入「应用程序」。应用仅做了本地签名，未经 Apple 公证，首次打开时可能被 macOS 拦截。
 
 ## 使用方法
 
@@ -22,7 +24,7 @@ MacRuler 把 MacBook 屏幕变成一把悬浮尺。把物品一端对准零刻�
 | --- | --- |
 | 切换单位 | 点击 **mm** 或 **in** |
 | 调整长度 | 拖动尺子末端 |
-| 旋转 | 拖动圆点，每隔 90° 自动吸附 |
+| 旋转 | 拖动圆点，刻度和控件随尺身旋转，每隔 90° 自动吸附 |
 | 切换横竖方向 | 双击圆点 |
 | 切换置顶 | 点击图钉 |
 | 显示或隐藏 | 点击菜单栏尺子图标。尺子获得焦点时，按 Esc 可隐藏 |
